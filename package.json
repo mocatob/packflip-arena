@@ -1,0 +1,1 @@
+{"description":"PackFlip Arena: rip packs, own cards, flip them when the market moves. Solana Blitz v11, Play the Market, MagicBlock stack.","name":"packflip-arena","private":true,"scripts":{"demo":"node demo.js","test":"node --test tests/engine.test.js"},"type":"module","version":"0.1.0"}

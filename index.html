@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PackFlip Arena - Play the Market</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #0b0e17; color: #e8ecf4; margin: 0; padding: 24px; }
+  h1 { margin: 0 0 4px; } .sub { color: #93a0b8; margin-bottom: 20px; }
+  .bar { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  .stat { background: #151b2c; border: 1px solid #26304a; border-radius: 12px; padding: 10px 16px; }
+  button { background: #14f195; color: #06281a; border: 0; border-radius: 10px; padding: 12px 20px; font-weight: 700; cursor: pointer; }
+  button.alt { background: #26304a; color: #e8ecf4; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
+  .card { background: #151b2c; border: 1px solid #26304a; border-radius: 14px; padding: 14px; }
+  .card .asset { font-size: 22px; font-weight: 800; }
+  .Mythic { border-color: #ff5c8a; } .Legendary { border-color: #ffb020; }
+  .Epic { border-color: #9945ff; } .Rare { border-color: #2ea6ff; }
+  .ticker { color: #93a0b8; font-size: 13px; margin-top: 16px; line-height: 1.7; }
+  .up { color: #14f195; } .down { color: #ff5c8a; }
+  #log { color: #93a0b8; font-size: 13px; margin-top: 16px; white-space: pre-line; }
+</style>
+</head>
+<body>
+<h1>PackFlip Arena</h1>
+<div class="sub">Rip packs. Own the cards. Flip them when the market moves. Built for Solana Blitz v11, Play the Market, on the MagicBlock stack: gasless Ephemeral Rollup trades, VRF pack rolls, state committed back to Solana.</div>
+<div class="bar">
+  <div class="stat">Balance <b id="balance"></b></div>
+  <div class="stat">Portfolio <b id="portfolio"></b></div>
+  <div class="stat">Packs <b id="packs"></b></div>
+  <div class="stat">Tick <b id="tick"></b></div>
+</div>
+<button id="rip">Rip a pack (25)</button>
+<button class="alt" id="advance">Advance market</button>
+<button class="alt" id="fight">Battle rival</button>
+<div class="ticker" id="ticker"></div>
+<div class="grid" id="grid"></div>
+<div id="log"></div>
+<script type="module">
+import { createGame, buyPack, sellCard, advanceTick, portfolioValue, battle, openPack, cardLiveValue } from "./engine.js";
+const game = createGame();
+let seed = Date.now() % 1000000000;
+const $ = (id) => document.getElementById(id);
+function render() {
+  $("balance").textContent = game.balance;
+  $("portfolio").textContent = portfolioValue(game);
+  $("packs").textContent = game.packsOpened;
+  $("tick").textContent = game.tick;
+  $("ticker").innerHTML = Object.entries(game.market)
+    .map(([a, m]) => `${a} <span class="${m >= 0 ? "up" : "down"}">${m >= 0 ? "+" : ""}${(m * 100).toFixed(0)}%</span>`)
+    .join(" &nbsp; ");
+  $("grid").innerHTML = game.collection.map((c) => `
+    <div class="card ${c.rarity}">
+      <div class="asset">${c.asset}</div>
+      <div>${c.rarity}</div>
+      <div>Live value ${cardLiveValue(c, game.market)}</div>
+      <button class="alt" data-sell="${c.id}">Sell</button>
+    </div>`).join("");
+  document.querySelectorAll("[data-sell]").forEach((b) =>
+    b.addEventListener("click", () => { sellCard(game, b.dataset.sell); render(); }));
+  $("log").textContent = game.log.slice(-8).join("\n");
+}
+$("rip").addEventListener("click", () => {
+  const res = buyPack(game, seed++);
+  if (!res.ok) game.log.push("Not enough balance. Sell cards or battle to earn.");
+  render();
+});
+$("advance").addEventListener("click", () => { advanceTick(game, seed++); render(); });
+$("fight").addEventListener("click", () => {
+  if (!game.collection.length) { game.log.push("Rip a pack first."); render(); return; }
+  const rival = openPack(seed++, game.market);
+  const res = battle(game.collection, rival, game.market);
+  if (res.winner === "player") { game.balance += 30; game.log.push(`Battle won ${res.mine} vs ${res.rival}, +30`); }
+  else if (res.winner === "rival") { game.balance = Math.max(0, game.balance - 15); game.log.push(`Battle lost ${res.mine} vs ${res.rival}, -15`); }
+  else game.log.push(`Battle draw ${res.mine} vs ${res.rival}`);
+  render();
+});
+render();
+</script>
+</body>
+</html>
