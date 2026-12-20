@@ -75,6 +75,9 @@ $("fight").addEventListener("click", () => {
   else game.log.push(`Battle draw ${res.mine} vs ${res.rival}`);
   render();
 });
+if (new URLSearchParams(location.search).has("demo")) {
+  buyPack(game, 42); buyPack(game, 43); advanceTick(game, 44);
+}
 render();
 </script>
 </body>

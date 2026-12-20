@@ -9,11 +9,13 @@ mechanics on top of finance, exactly the brief.
 
 ## Play the demo
 
-Open `index.html` in a browser, or run the scripted demo:
+Serve the folder over HTTP (ES modules are blocked on `file://`), then open
+the page. Add `?demo=1` for a pre-ripped collection:
 
 ```bash
+python3 -m http.server 8000   # then http://localhost:8000/?demo=1
 node demo.js
-npm test   # 8 engine tests
+npm test   # 12 tests: engine + MagicBlock VRF seed path
 ```
 
 No wallet, no funds, no install. Start with 200 play credits, rip packs at 25,
